@@ -151,6 +151,12 @@ services:
       EXPERIENCIAS_URL: http://experiencias:3002
       DISPONIBILIDAD_URL: http://disponibilidad:3003
       NOTIFICACIONES_URL: http://notificaciones:3005
+      AWS_ENABLED: ${AWS_ENABLED:-false}
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_SESSION_TOKEN: ${AWS_SESSION_TOKEN:-}
+      S3_BUCKET: ${S3_BUCKET:-}
     depends_on:
       reservas-db:
         condition: service_healthy
