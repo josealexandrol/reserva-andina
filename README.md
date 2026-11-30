@@ -274,3 +274,29 @@ El flujo [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta autom
 Así, ningún cambio llega a `main` sin que el sistema completo se construya y pase sus pruebas.
 
 <img width="1379" height="868" alt="image" src="https://github.com/user-attachments/assets/607e464f-c8c0-4a09-9708-7b93d46bae81" />
+
+---
+
+## 10. Servicios de AWS (examen final)
+
+El microservicio **Reservas** envía cada evento de reserva (creada, confirmada o cancelada) a servicios de AWS desde AWS Academy Learner Lab (región `us-east-1`):
+
+| Servicio | Uso en ReservaAndina |
+|---|---|
+| **Amazon S3** | Guarda cada evento como JSON en `s3://reserva-andina-eventos-<CUENTA>/eventos/` (histórico de reservas). |
+| **Amazon CloudWatch** | Recibe las métricas `ReservasCreadas`, `ReservasConfirmadas`, `ReservasCanceladas` e `IngresosEstimados` (espacio de nombres `ReservaAndina`) y las muestra en `DashboardReservaAndina`. |
+| **Amazon Athena** (extra) | Consulta con SQL el histórico de S3 mediante la tabla `reserva_andina_db.eventos_reservas`. |
+
+**Implementación:** `reservas/src/aws.js` usa AWS SDK for JavaScript v3. La integración se activa con `AWS_ENABLED=true`; si AWS falla, la reserva se completa igual y el error queda en el log (tolerancia a fallos). En GitHub Actions queda desactivada porque no hay credenciales.
+
+**Cómo activarla:** crear un archivo `.env` en la raíz (no se sube al repositorio) con estas variables:
+
+    AWS_ENABLED=true
+    AWS_ACCESS_KEY_ID=...
+    AWS_SECRET_ACCESS_KEY=...
+    AWS_SESSION_TOKEN=...
+    S3_BUCKET=reserva-andina-eventos-<CUENTA>
+
+Luego ejecutar `docker compose up -d --build reservas`. Las credenciales de Learner Lab son temporales y deben renovarse en cada sesión.
+
+**Pruebas:** `reservas/tests/aws.test.js` verifica el formato de los eventos, las métricas enviadas y que la integración no actúe cuando está desactivada.

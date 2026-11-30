@@ -1,5 +1,6 @@
 const express = require('express');
 const pool = require('./db');
+const { registrarEvento } = require('./aws');
 
 const app = express();
 app.use(express.json());
@@ -129,7 +130,10 @@ app.post('/reservas', async (req, res) => {
       `Nueva reserva #${reserva.id}: ${experiencia.titulo} el ${fecha} para ${personas} persona(s).`
     );
 
-    // 6. Responder
+    // 6. Registrar el evento en AWS (S3 + CloudWatch)
+    await registrarEvento('creada', reserva);
+
+    // 7. Responder
     res.status(201).json(reserva);
   } catch (error) {
     console.error(error);
@@ -145,6 +149,7 @@ app.patch('/reservas/:id/confirmar', async (req, res) => {
       [req.params.id]
     );
     if (result.rowCount === 1) {
+      await registrarEvento('confirmada', result.rows[0]);
       return res.json(result.rows[0]);
     }
     const existe = await pool.query('SELECT estado FROM reservas WHERE id = $1', [req.params.id]);
@@ -188,6 +193,9 @@ app.patch('/reservas/:id/cancelar', async (req, res) => {
         `Reserva #${reserva.id} cancelada: ${experiencia.titulo} el ${reserva.fecha}.`
       );
     }
+
+    // Registrar el evento en AWS (S3 + CloudWatch)
+    await registrarEvento('cancelada', reserva);
 
     res.json(reserva);
   } catch (error) {
